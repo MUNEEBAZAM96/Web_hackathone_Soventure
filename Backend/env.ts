@@ -3,7 +3,6 @@ import { z } from 'zod'
 
 process.env.APP_STAGE = process.env.APP_STAGE || 'dev'
 
-const isProduction = process.env.APP_STAGE === 'production'
 const isDevelopment = process.env.APP_STAGE === 'dev'
 const isTesting = process.env.APP_STAGE === 'test'
 
@@ -21,10 +20,13 @@ const envSchema = z.object({
   APP_STAGE: z.enum(['dev', 'test', 'production']).default('dev'),
 
   PORT: z.coerce.number().positive().default(3000),
-  DATABASE_URL: z.string().startsWith('postgresql://'),
+  MONGODB_URI: z.string().startsWith('mongodb'),
   JWT_SECRET: z.string().min(32, 'Must be 32 chars long'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   BCRYPT_ROUNDS: z.coerce.number().min(10).max(20).default(12),
+  CLOUDINARY_CLOUD_NAME: z.string().min(1, 'Cloudinary cloud name is required'),
+  CLOUDINARY_API_KEY: z.string().min(1, 'Cloudinary API key is required'),
+  CLOUDINARY_API_SECRET: z.string().min(1, 'Cloudinary API secret is required'),
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -34,12 +36,12 @@ try {
   env = envSchema.parse(process.env)
 } catch (e) {
   if (e instanceof z.ZodError) {
-    console.log('Invalid env var')
+    console.log('❌ Invalid environment variables:')
     console.error(JSON.stringify(e.flatten().fieldErrors, null, 2))
 
     e.issues.forEach((err) => {
       const path = err.path.join('.')
-      console.log(`${path}: ${err.message}`)
+      console.log(`  ${path}: ${err.message}`)
     })
 
     process.exit(1)
